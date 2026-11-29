@@ -1998,7 +1998,7 @@ dooption(struct bsdtar *bsdtar, const char * conf_opt,
 		if (stat(conf_arg, &st) != 0)
 			bsdtar_errc(bsdtar, 1, 0,
 			    "Can't stat file %s", conf_arg);
-		bsdtar->snaptime = st.st_ctime;
+		bsdtar->snaptime = st.st_mtime;
 		bsdtar->option_snaptime_set = 1;
 	} else if (strcmp(conf_opt, "store-atime") == 0) {
 		if (bsdtar->mode != 'c')
