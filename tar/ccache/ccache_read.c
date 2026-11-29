@@ -92,6 +92,7 @@ read_rec(void * cookie)
 	    (ccr->nch == 0 && ccr->tlen == 0) ||
 	    (ccr->tlen == 0 && ccr->tzlen != 0) ||
 	    (ccr->tlen != 0 && ccr->tzlen == 0) ||
+	    (ccr->size < 0) ||
 	    (ccr->age == INT_MAX))
 		goto err2;
 
