@@ -220,7 +220,7 @@ chunks_directory_read(const char * cachepath, void ** dir,
 		goto err2;
 
 	/* Open the directory file. */
-	if ((f = fopen(s, "r")) == NULL) {
+	if ((f = fopen(s, "rb")) == NULL) {
 		warnp("fopen(%s)", s);
 		goto err3;
 	}
@@ -333,7 +333,7 @@ chunks_directory_write(const char * cachepath, RWHASHTAB * HT,
 	}
 
 	/* Create the new chunk directory. */
-	if ((f = fopen(s, "w")) == NULL) {
+	if ((f = fopen(s, "wb")) == NULL) {
 		warnp("fopen(%s)", s);
 		goto err1;
 	}

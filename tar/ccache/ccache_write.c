@@ -217,7 +217,7 @@ ccache_write(CCACHE * cache, const char * path)
 	}
 
 	/* Open the cache file for writing. */
-	if ((W.f = fopen(W.s, "w")) == NULL) {
+	if ((W.f = fopen(W.s, "wb")) == NULL) {
 		warnp("fopen(%s)", W.s);
 		goto err1;
 	}

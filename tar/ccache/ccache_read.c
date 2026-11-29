@@ -230,7 +230,7 @@ ccache_read(const char * path)
 	}
 
 	/* Open the cache file. */
-	if ((R.f = fopen(R.s, "r")) == NULL) {
+	if ((R.f = fopen(R.s, "rb")) == NULL) {
 		/* ENOENT isn't an error. */
 		if (errno != ENOENT) {
 			warnp("fopen(%s)", R.s);
