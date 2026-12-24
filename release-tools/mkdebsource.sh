@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -e
+
 BUILDDIR=/tmp/tarsnap-debian-source/
 
 # Handle arguments
@@ -49,7 +51,12 @@ cp -r "$DEBIAN_DIR" .
 debuild -S -us -uc
 
 # Add missing newline to bottom of tarsnap_*.dsc
-printf "\n" >> "${BUILDDIR}/tarsnap_$VERSION-$REVISION.dsc"
+DSC="${BUILDDIR}/tarsnap_$VERSION-$REVISION.dsc"
+if [ ! -s "$DSC" ]; then
+	echo "debuild did not produce $DSC" >&2
+	exit 1
+fi
+printf "\n" >> "$DSC"
 
 # Inform the user of the package location
 echo "\nDebian source package created in:"
