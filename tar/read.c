@@ -310,7 +310,8 @@ read_archive(struct bsdtar *bsdtar, char mode)
 				continue; /* Excluded by a rewrite failure. */
 
 			/* Don't extract if the file already matches it. */
-			if (bsdtar->option_resume_extract) {
+			if (bsdtar->option_resume_extract &&
+			    !bsdtar->option_stdout) {
 				r = check_skip_file(
 				    archive_entry_pathname(entry), st);
 				if (r == -1) {
