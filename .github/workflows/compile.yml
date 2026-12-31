@@ -30,6 +30,8 @@ env:
   CFLAGS_LIBARCHIVE_GCC: -Wno-error
   CFLAGS_OSX: -Wno-poison-system-directories
               -Wno-deprecated-declarations
+              -Wno-switch-default
+              -Wno-cast-function-type-strict
   LDFLAGS_OSX:
 
 jobs:
@@ -107,7 +109,7 @@ jobs:
         fi
   macOS:
     name: macOS
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
