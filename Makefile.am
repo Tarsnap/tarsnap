@@ -709,7 +709,7 @@ EXTRA_DIST+=								\
 	tests/07-selecting-files-include-exclude.good			\
 	tests/07-selecting-files-include.good				\
 	tests/07-selecting-files-nT-full.good				\
-	tests/07-selecting-files-nT-partial.good					\
+	tests/07-selecting-files-nT-partial.good				\
 	tests/07-selecting-files.sh					\
 	tests/08-ccache-overflow.sh					\
 	tests/fake-passphrased.keys				\
