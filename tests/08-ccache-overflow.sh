@@ -1,6 +1,7 @@
 #!/bin/sh
 
 ### Constants
+c_valgrind_min=1
 cachedir=${s_basename}-cachedir
 src=${s_basename}-src
 cache=${cachedir}/cache
