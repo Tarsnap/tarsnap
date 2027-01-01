@@ -67,7 +67,7 @@ static size_t fdscanpos;
  * 5. We don't have events ready which we don't want:
  *     (fds[j].revents & (POLLIN | POLLOUT) & (~fds[j].events)) == 0
  * 6. Returned events are in position to be scanned later:
- *     fds[j].revents != 0 ==> f < fdscanpos.
+ *     fds[j].revents != 0 ==> j < fdscanpos.
  */
 
 static void events_network_shutdown(void);
@@ -85,18 +85,29 @@ init(void)
 	if ((S = socketlist_init(0)) == NULL)
 		goto err0;
 
-	/* We have no poll structures allocated or initialized. */
-	fds = NULL;
-	fds_alloc = nfds = fdscanpos = 0;
-
 	/* Clean up the socket list at exit. */
 	if (atexit(events_network_shutdown))
-		goto err0;
+		goto err1;
+
+	/* We have no poll structures initialized. */
+	nfds = fdscanpos = 0;
+
+	/*
+	 * Allocate our initial set of fds.  This cannot be 0, otherwise we
+	 * could end up with fds == NULL and POSIX says that fds "points to an
+	 * array".
+	 */
+	fds_alloc = 16;
+	if ((fds = malloc(fds_alloc * sizeof(struct pollfd))) == NULL)
+		goto err1;
 
 done:
 	/* Success! */
 	return (0);
 
+err1:
+	socketlist_free(S);
+	S = NULL;
 err0:
 	/* Failure! */
 	return (-1);
@@ -140,9 +151,12 @@ growpollfd(size_t fd)
 	/* We should not be called if the descriptor is already listed. */
 	assert(socketlist_get(S, fd)->pollpos == (size_t)(-1));
 
+	/* Sanity check (fds_alloc is initialized to 16 and only increases). */
+	assert(fds_alloc >= 16);
+
 	/* Expand the pollfd allocation if needed. */
 	if (fds_alloc == nfds) {
-		new_fds_alloc = fds_alloc == 0 ? 16 : fds_alloc * 2;
+		new_fds_alloc = fds_alloc * 2;
 		if (new_fds_alloc > SIZE_MAX / sizeof(struct pollfd)) {
 			errno = ENOMEM;
 			goto err0;
@@ -400,7 +414,12 @@ events_network_select(const struct timeval * tv,
 	if (nfds > 0)
 		events_network_selectstats_startclock();
 
-	/* Start scanning at the last registered descriptor and work down. */
+	/*
+	 * Start scanning at the last registered descriptor and work down.
+	 * Note that if nfds == 0, this sets fdscanpos to (size_t)(-1), which
+	 * (in events_network_get) is interpreted as a lack of ready events,
+	 * since it is not less than nfds.
+	 */
 	fdscanpos = nfds - 1;
 
 	/* Success! */

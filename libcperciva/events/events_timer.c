@@ -60,8 +60,11 @@ events_timer_register(int (* func)(void *), void * cookie,
 			goto err0;
 
 		/* Clean up the timer queue at exit. */
-		if (atexit(events_timer_shutdown))
+		if (atexit(events_timer_shutdown)) {
+			timerqueue_free(Q);
+			Q = NULL;
 			goto err0;
+		}
 	}
 
 	/* Bundle into an eventrec record. */
@@ -271,7 +274,11 @@ static void
 events_timer_shutdown(void)
 {
 
-	/* If we have a queue and it is empty, free it. */
+	/*
+	 * If we have a queue and it is empty, free it.  We deliberately do not
+	 * clean up a non-empty queue, in order to maximize the probability of
+	 * valgrind (or similar tools) detecting leaks.
+	 */
 	if ((Q != NULL) && (timerqueue_getmin(Q) == NULL)) {
 		timerqueue_free(Q);
 		Q = NULL;

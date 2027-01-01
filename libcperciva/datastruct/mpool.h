@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "ctassert.h"
+#include "warnp.h"
 
 /**
  * Memory allocator cache.  Memory allocations can be returned to the pool
@@ -15,6 +16,10 @@
  * know we will want another allocation of the same size soon, at the expense
  * of keeping memory allocated (and thus preventing any other code from
  * allocating the same memory).
+ *
+ * Note: This code is not thread-safe!  It can only be used in a threaded
+ * environment if either all the calls are made from a single thread or if
+ * the caller adds locking.
  */
 
 /* Internal data. */
@@ -58,12 +63,19 @@ mpool_malloc(struct mpool * M, size_t len)
 
 	/* Initialize the atexit function (the first time we reach here). */
 	if (M->state == 0) {
-		atexit(M->atexitfunc);
+		if (atexit(M->atexitfunc)) {
+			warnp("atexit");
+			goto err0;
+		}
 		M->state = 1;
 	}
 
 	/* Allocate a new object. */
 	return (malloc(len));
+
+err0:
+	/* Failure! */
+	return (NULL);
 }
 
 static inline void
@@ -83,14 +95,21 @@ mpool_free(struct mpool * M, void * p)
 
 	/*
 	 * Autotuning: If more than 1/256 of mpool_malloc() calls resulted in
-	 * a malloc(), double the stack.
+	 * a malloc(), double the stack.  Note that after 2^64 allocations,
+	 * nallocs will overflow and we will attempt to double our stack soon
+	 * thereafter; it's not worth guarding against this since in practice
+	 * we're never going to make 2^64 allocations.
 	 */
 	if (M->nempties > (M->nallocs >> 8)) {
 		/* Sanity check. */
 		assert(M->allocsize > 0);
 
 		/* Allocate new stack and copy pointers into it. */
-		allocs_new = (void **)malloc(M->allocsize * 2 * sizeof(void *));
+		if (M->allocsize <= SIZE_MAX / (2 * sizeof(void *)))
+			allocs_new = (void **)malloc(M->allocsize *
+			    2 * sizeof(void *));
+		else
+			allocs_new = NULL;
 		if (allocs_new) {
 			memcpy(allocs_new, M->allocs,
 			    M->allocsize * sizeof(void *));
@@ -126,12 +145,12 @@ mpool_free(struct mpool * M, void * p)
  */
 #define MPOOL(name, type, size)					\
 static void mpool_##name##_atexit(void);			\
-static void * mpool_##name##_static[size];			\
+static void * mpool_##name##_static[(size)];			\
 static struct mpool mpool_##name##_rec =			\
-    {0, size, mpool_##name##_static, 0, 0, 0,			\
+    {0, (size), mpool_##name##_static, 0, 0, 0,			\
     mpool_##name##_static, mpool_##name##_atexit};		\
 								\
-CTASSERT(size > 0);						\
+CTASSERT((size) > 0);						\
 								\
 static void							\
 mpool_##name##_atexit(void)					\

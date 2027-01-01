@@ -17,12 +17,13 @@ static const int badsigs[] = {
 	SIGPIPE, SIGQUIT, SIGTERM,
 	SIGTSTP, SIGTTIN, SIGTTOU
 };
-#define NSIGS sizeof(badsigs)/sizeof(badsigs[0])
+#define NSIGS (sizeof(badsigs)/sizeof(badsigs[0]))
 
 /* Highest signal number we care about. */
 #define MAX2(a, b) ((a) > (b) ? (a) : (b))
-#define MAX4(a, b, c, d) MAX2(MAX2(a, b), MAX2(c, d))
-#define MAX8(a, b, c, d, e, f, g, h) MAX2(MAX4(a, b, c, d), MAX4(e, f, g, h))
+#define MAX4(a, b, c, d) MAX2(MAX2((a), (b)), MAX2((c), (d)))
+#define MAX8(a, b, c, d, e, f, g, h)			\
+    MAX2(MAX4((a), (b), (c), (d)), MAX4((e), (f), (g), (h)))
 #define MAXBADSIG	MAX2(SIGALRM, MAX8(SIGHUP, SIGINT, SIGPIPE, SIGQUIT, \
 			    SIGTERM, SIGTSTP, SIGTTIN, SIGTTOU))
 
@@ -144,6 +145,9 @@ retry:
 		goto err3;
 	}
 
+	/* Terminate the string at the first "\r" or "\n" (if any). */
+	passbuf[strcspn(passbuf, "\r\n")] = '\0';
+
 	/* Confirm the password if necessary. */
 	if (confirmprompt != NULL) {
 		if (usingtty)
@@ -155,15 +159,16 @@ retry:
 				warnp("Cannot read password");
 			goto err3;
 		}
+
+		/* Terminate the string at the first "\r" or "\n" (if any). */
+		confpassbuf[strcspn(confpassbuf, "\r\n")] = '\0';
+
 		if (strcmp(passbuf, confpassbuf)) {
 			fprintf(stderr,
 			    "Passwords mismatch, please try again\n");
 			goto retry;
 		}
 	}
-
-	/* Terminate the string at the first "\r" or "\n" (if any). */
-	passbuf[strcspn(passbuf, "\r\n")] = '\0';
 
 	/* If we changed terminal settings, reset them. */
 	if (usingtty)

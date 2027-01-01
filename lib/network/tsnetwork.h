@@ -131,9 +131,11 @@ NETWORK_WRITEQ * network_writeq_init(int);
 int network_writeq_add_internal(NETWORK_WRITEQ *, const uint8_t *, size_t,
     struct timeval *, network_callback *, void *, int);
 #define network_writeq_add(Q, buf, buflen, timeo, callback, cookie)	\
-	network_writeq_add_internal(Q, buf, buflen, timeo, callback, cookie, 0)
+	network_writeq_add_internal((Q), (buf), (buflen), (timeo),	\
+	    (callback), (cookie), 0)
 #define network_writeq_add_abs(Q, buf, buflen, timeo, callback, cookie)	\
-	network_writeq_add_internal(Q, buf, buflen, timeo, callback, cookie, 1)
+	network_writeq_add_internal((Q), (buf), (buflen), (timeo),	\
+	    (callback), (cookie), 1)
 
 /**
  * network_writeq_cancel(Q):

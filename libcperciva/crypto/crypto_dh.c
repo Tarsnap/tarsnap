@@ -8,6 +8,7 @@
 
 #include "crypto_dh_group14.h"
 #include "crypto_entropy.h"
+#include "insecure_memzero.h"
 
 #include "crypto_dh.h"
 
@@ -156,6 +157,9 @@ blinded_modexp(uint8_t r[CRYPTO_DH_PUBLEN], BIGNUM * a,
 	BN_clear_free(priv_bn);
 	BN_free(two_exp_256_bn);
 
+	/* Zero blinding on stack. */
+	insecure_memzero(blinding, CRYPTO_DH_PRIVLEN);
+
 	/* Success! */
 	return (0);
 
@@ -172,6 +176,7 @@ err4:
 err3:
 	BN_clear_free(blinding_bn);
 err2:
+	insecure_memzero(blinding, CRYPTO_DH_PRIVLEN);
 	BN_clear_free(priv_bn);
 err1:
 	BN_free(two_exp_256_bn);
@@ -284,6 +289,14 @@ err0:
  * crypto_dh_sanitycheck(pub):
  * Sanity-check the Diffie-Hellman public value ${pub} by checking that it
  * is less than the group #14 modulus.  Return 0 if sane, -1 if insane.
+ *
+ * Note that we do not check for "weak" parameters (e.g. ${pub} equal to 0,
+ * 1, or -1); doing so is an anti-pattern since (a) if an attacker can MITM
+ * (e.g. if you don't verify a signature on the public parameter) then they
+ * can break the security without needing "weak" parameters, and (b) if there
+ * is no MITM then "weak" parameters can only be sent by a misbehaving peer,
+ * and deliberately breaking the cryptographic security doesn't win anything
+ * since they can deliberately leak information if they want.
  */
 int
 crypto_dh_sanitycheck(const uint8_t pub[CRYPTO_DH_PUBLEN])
