@@ -290,6 +290,17 @@ ccache_read(const char * path)
 		warnp("fstat(%s)", R.s);
 		goto err5;
 	}
+	/*
+	 * R.datalen is size_t and can be larger than INT64_MAX.  Cast it to
+	 * off_t and add fpos only after checking that the result fits; the
+	 * previous code wrapped to a negative expected size.
+	 */
+	if (R.datalen > (size_t)INT64_MAX ||
+	    fpos > (off_t)(INT64_MAX - (off_t)R.datalen)) {
+		warn0("Cache has incorrect size (%jd, expected too large)",
+		    (intmax_t)sb.st_size);
+		goto err5;
+	}
 	if (sb.st_size != fpos + (off_t)R.datalen) {
 		warn0("Cache has incorrect size (%jd, expected %jd)",
 		    (intmax_t)(sb.st_size),

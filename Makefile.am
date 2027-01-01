@@ -710,8 +710,9 @@ EXTRA_DIST+=								\
 	tests/07-selecting-files-include.good				\
 	tests/07-selecting-files-nT-full.good				\
 	tests/07-selecting-files-nT-partial.good			\
-	tests/07-selecting-files.sh					\
-	tests/fake-passphrased.keys					\
+tests/07-selecting-files.sh					\
+	tests/08-ccache-overflow.sh					\
+	tests/fake-passphrased.keys				\
 	tests/fake.keys							\
 	tests/shared_test_functions.sh					\
 	tests/shared_valgrind_functions.sh				\
